@@ -257,10 +257,10 @@ def _render_vertical(rows: list[list[str]], ncols: int, available_width: int) ->
                 continue
             wrapped = _wrap_to_width(value, max(10, available_width - _disp_width(label) - 2))
             out.append(f"{label}: {wrapped[0]}")
-            # Re-flow continuation text at the wider continuation budget.
-            for cl in _wrap_to_width(" ".join(wrapped[1:]), cont_budget) if len(wrapped) > 1 else ():
-                if cl.strip():
-                    out.append(f"  {cl}")
+            if len(wrapped) > 1:
+                # Slice the normalized source: joining wrapped lines adds spaces inside long words.
+                remainder = " ".join(value.split())[len(wrapped[0]):].lstrip()
+                out.extend(f"  {line}" for line in _wrap_to_width(remainder, cont_budget))
     return out
 
 

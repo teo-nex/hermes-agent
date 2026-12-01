@@ -173,6 +173,15 @@ def test_vertical_fallback_wraps_long_cell_text_with_indent():
         assert wcswidth(line) <= 60
 
 
+def test_vertical_wrap_does_not_add_spaces_inside_a_filename():
+    filename = "monthly_summary_2025_final.csv"
+    text = f"| Artifact | Qty |\n|---|---|\n| {filename} | 2 |"
+    first, *continued, qty = realign_markdown_tables(text, available_width=24).splitlines()
+    assert first.startswith("Artifact: ") and qty == "Qty: 2"
+    assert continued and all(line.startswith("  ") for line in continued)
+    assert first.removeprefix("Artifact: ") + "".join(line[2:] for line in continued) == filename
+
+
 
 
 
