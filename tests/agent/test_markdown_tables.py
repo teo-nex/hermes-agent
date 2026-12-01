@@ -182,6 +182,14 @@ def test_vertical_wrap_does_not_add_spaces_inside_a_filename():
     assert first.removeprefix("Artifact: ") + "".join(line[2:] for line in continued) == filename
 
 
+def test_vertical_wrap_keeps_long_labels_and_values_inside_the_panel():
+    label = "Средняя длительность обработки"
+    text = f"| {label} | State |\n|---|---|\n| 15 секунд | OK |"
+    lines = realign_markdown_tables(text, available_width=32).splitlines()
+    assert all(wcswidth(line) <= 32 for line in lines)
+    assert f"{label}:" in lines and "  15 секунд" in lines and "State: OK" in lines
+
+
 
 
 

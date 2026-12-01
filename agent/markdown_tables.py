@@ -252,10 +252,17 @@ def _render_vertical(rows: list[list[str]], ncols: int, available_width: int) ->
             out.append(separator)
         for ci, label in enumerate(labels):
             value = row[ci] if ci < len(row) else ""
+            first_budget = available_width - _disp_width(label) - 2
+            if first_budget < 10 and (not value or _disp_width(value) > first_budget):
+                # Put the value on its own lines rather than overflowing beside a long label.
+                out.extend(_wrap_to_width(f"{label}:", available_width))
+                if value:
+                    out.extend(f"  {line}" for line in _wrap_to_width(value, cont_budget))
+                continue
             if not value:
                 out.append(f"{label}:")
                 continue
-            wrapped = _wrap_to_width(value, max(10, available_width - _disp_width(label) - 2))
+            wrapped = _wrap_to_width(value, max(10, first_budget))
             out.append(f"{label}: {wrapped[0]}")
             if len(wrapped) > 1:
                 # Slice the normalized source: joining wrapped lines adds spaces inside long words.
