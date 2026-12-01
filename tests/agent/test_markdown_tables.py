@@ -165,6 +165,14 @@ def test_vertical_fallback_wraps_long_cell_text_with_indent():
         assert wcswidth(line) <= 60
 
 
+def test_vertical_wrap_keeps_long_labels_and_values_inside_the_panel():
+    label = "Средняя длительность обработки"
+    text = f"| {label} | State |\n|---|---|\n| 15 секунд | OK |"
+    lines = realign_markdown_tables(text, available_width=32).splitlines()
+    assert all(wcswidth(line) <= 32 for line in lines)
+    assert f"{label}:" in lines and "  15 секунд" in lines and "State: OK" in lines
+
+
 
 
 
