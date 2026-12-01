@@ -121,6 +121,14 @@ def test_looks_like_table_row():
 
 
 
+def test_header_only_table_keeps_column_names_in_narrow_terminal():
+    text = "| Product category | Quantity in stock |\n|---|---|"
+    assert realign_markdown_tables(text, available_width=24).splitlines() == [
+        "Product category",
+        "Quantity in stock",
+    ]
+
+
 def test_horizontal_kept_when_table_fits():
     """A table that fits the terminal must keep the horizontal
     pipe-bordered rendering — vertical fallback only kicks in when

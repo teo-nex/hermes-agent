@@ -240,6 +240,9 @@ def _render_vertical(rows: list[list[str]], ncols: int, available_width: int) ->
     """
     if not rows:
         return []
+    if len(rows) == 1:
+        # With no body rows there are no key/value pairs to carry the headers.
+        return [line for header in rows[0] for line in _wrap_to_width(header, available_width)]
     labels = [h or f"Column {i + 1}" for i, h in enumerate(rows[0] + [""] * (ncols - len(rows[0])))]
     separator = "─" * (max(20, min(40, available_width - 2)) if available_width else 30)
     cont_budget = max(10, available_width - 2)  # continuation lines are indented two spaces
