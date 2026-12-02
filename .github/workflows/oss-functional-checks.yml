@@ -1,0 +1,505 @@
+name: Functional contribution tests
+'on':
+  push:
+    branches:
+    - ci/functional-candidates-a00b5d
+permissions:
+  contents: read
+jobs:
+  firecrawl-addons:
+    name: firecrawl-addons / fc8e07606ae8
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+    - name: Checkout exact public candidate
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        repository: teo-nex/firecrawl
+        ref: fc8e07606ae8d2b50e122bc6f3685140f4314c27
+        persist-credentials: false
+    - name: Confirm tested commit
+      run: test "$(git rev-parse HEAD)" = fc8e07606ae8d2b50e122bc6f3685140f4314c27
+    - name: Node 24
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: '24'
+    - name: Install locked test dependencies and run focused suite
+      working-directory: apps/api
+      shell: bash
+      run: 'set -euo pipefail
+
+        npm install --prefix "$RUNNER_TEMP/ci-tools" pnpm@11.4.0
+
+        export PATH="$RUNNER_TEMP/ci-tools/node_modules/.bin:$PATH"
+
+        pnpm install --frozen-lockfile --ignore-scripts
+
+        pnpm exec vitest run src/scraper/scrapeURL/engines/pdf/__tests__/markdownToHtml.test.ts --reporter=verbose --passWithNoTests=false'
+  firecrawl-bugs:
+    name: firecrawl-bugs / d9fac4199b73
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+    - name: Checkout exact public candidate
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        repository: teo-nex/firecrawl
+        ref: d9fac4199b73d3e5cf63b9b551326b3291981338
+        persist-credentials: false
+    - name: Confirm tested commit
+      run: test "$(git rev-parse HEAD)" = d9fac4199b73d3e5cf63b9b551326b3291981338
+    - name: Execute named Rust regression
+      env:
+        CARGO_INCREMENTAL: '0'
+        CARGO_PROFILE_TEST_DEBUG: '0'
+        CARGO_PROFILE_DEV_DEBUG: '0'
+      shell: bash
+      run: 'set -euo pipefail
+
+        cargo test --locked --manifest-path apps/local/Cargo.toml --lib headings_paragraphs_inline -- --nocapture | tee "$RUNNER_TEMP/cargo-test.log"
+
+        grep -E ''test .*headings_paragraphs_inline .*ok'' "$RUNNER_TEMP/cargo-test.log"'
+  paperclip-addons:
+    name: paperclip-addons / 39fbd12cdaa0
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+    - name: Checkout exact public candidate
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        repository: teo-nex/paperclip
+        ref: 39fbd12cdaa0ec8157122a6c0d071613c0a0e9c6
+        persist-credentials: false
+    - name: Confirm tested commit
+      run: test "$(git rev-parse HEAD)" = 39fbd12cdaa0ec8157122a6c0d071613c0a0e9c6
+    - name: Node 24
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: '24'
+    - name: Install locked test dependencies and run focused suite
+      working-directory: .
+      shell: bash
+      run: 'set -euo pipefail
+
+        npm install --prefix "$RUNNER_TEMP/ci-tools" pnpm@9.15.4
+
+        export PATH="$RUNNER_TEMP/ci-tools/node_modules/.bin:$PATH"
+
+        pnpm install --frozen-lockfile --ignore-scripts
+
+        pnpm exec vitest run ui/src/lib/issue-sort.test.ts --reporter=verbose --passWithNoTests=false'
+  lightcraft-bugs:
+    name: lightcraft-bugs / 89c278ac5b44
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+    - name: Checkout exact public candidate
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        repository: teo-nex/lightcraft
+        ref: 89c278ac5b44a1134d4ce14550f62add32284410
+        persist-credentials: false
+    - name: Confirm tested commit
+      run: test "$(git rev-parse HEAD)" = 89c278ac5b44a1134d4ce14550f62add32284410
+    - name: Linux build dependencies
+      run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev libxcursor-dev
+        libxrandr-dev libxi-dev libfontconfig1-dev libfreetype-dev libgl1-mesa-dev libdbus-1-dev libheif-dev liblcms2-dev libudev-dev
+    - name: Execute named Rust regression
+      env:
+        CARGO_INCREMENTAL: '0'
+        CARGO_PROFILE_TEST_DEBUG: '0'
+        CARGO_PROFILE_DEV_DEBUG: '0'
+      shell: bash
+      run: 'set -euo pipefail
+
+        cargo test --locked --manifest-path crates/develop/Cargo.toml --lib empty_masks_group_preserves_target_masks -- --nocapture | tee "$RUNNER_TEMP/cargo-test.log"
+
+        grep -E ''test .*empty_masks_group_preserves_target_masks .*ok'' "$RUNNER_TEMP/cargo-test.log"'
+  effectcraft-addons:
+    name: effectcraft-addons / d3dfdf124de4
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+    - name: Checkout exact public candidate
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        repository: teo-nex/effectcraft
+        ref: d3dfdf124de4514fe8f3e85af46aa482a90ed285
+        persist-credentials: false
+    - name: Confirm tested commit
+      run: test "$(git rev-parse HEAD)" = d3dfdf124de4514fe8f3e85af46aa482a90ed285
+    - name: Linux build dependencies
+      run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev libxcursor-dev
+        libxrandr-dev libxi-dev libfontconfig1-dev libfreetype-dev libgl1-mesa-dev libdbus-1-dev libheif-dev liblcms2-dev libudev-dev
+    - name: Execute named Rust regression
+      env:
+        CARGO_INCREMENTAL: '0'
+        CARGO_PROFILE_TEST_DEBUG: '0'
+        CARGO_PROFILE_DEV_DEBUG: '0'
+      shell: bash
+      run: 'set -euo pipefail
+
+        cargo test --locked --manifest-path crates/keyframe/Cargo.toml --lib speed_jumps_report_numeric_joins_above_threshold_but_skip_hold -- --nocapture | tee "$RUNNER_TEMP/cargo-test.log"
+
+        grep -E ''test .*speed_jumps_report_numeric_joins_above_threshold_but_skip_hold .*ok'' "$RUNNER_TEMP/cargo-test.log"'
+  paperclip-bugs:
+    name: paperclip-bugs / 0a1b49f30026
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+    - name: Checkout exact public candidate
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        repository: teo-nex/paperclip
+        ref: 0a1b49f300267d9289f4a869357b86bd5757707c
+        persist-credentials: false
+    - name: Confirm tested commit
+      run: test "$(git rev-parse HEAD)" = 0a1b49f300267d9289f4a869357b86bd5757707c
+    - name: Node 24
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: '24'
+    - name: Install locked test dependencies and run focused suite
+      working-directory: .
+      shell: bash
+      run: 'set -euo pipefail
+
+        npm install --prefix "$RUNNER_TEMP/ci-tools" pnpm@9.15.4
+
+        export PATH="$RUNNER_TEMP/ci-tools/node_modules/.bin:$PATH"
+
+        pnpm install --frozen-lockfile --ignore-scripts
+
+        pnpm exec vitest run ui/src/lib/issue-filters.test.ts --reporter=verbose --passWithNoTests=false'
+  vectorcraft-bugs:
+    name: vectorcraft-bugs / 2baa407f03fb
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+    - name: Checkout exact public candidate
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        repository: teo-nex/vectorcraft
+        ref: 2baa407f03fb2f27e3e33a9cc677b4595ed63d08
+        persist-credentials: false
+    - name: Confirm tested commit
+      run: test "$(git rev-parse HEAD)" = 2baa407f03fb2f27e3e33a9cc677b4595ed63d08
+    - name: Linux build dependencies
+      run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev libxcursor-dev
+        libxrandr-dev libxi-dev libfontconfig1-dev libfreetype-dev libgl1-mesa-dev libdbus-1-dev libheif-dev liblcms2-dev libudev-dev
+    - name: Execute named Rust regression
+      env:
+        CARGO_INCREMENTAL: '0'
+        CARGO_PROFILE_TEST_DEBUG: '0'
+        CARGO_PROFILE_DEV_DEBUG: '0'
+      shell: bash
+      run: 'set -euo pipefail
+
+        cargo test --locked --manifest-path crates/engine/Cargo.toml --tests guide_only_align_defaults_to_selection -- --nocapture | tee "$RUNNER_TEMP/cargo-test.log"
+
+        grep -E ''test .*guide_only_align_defaults_to_selection .*ok'' "$RUNNER_TEMP/cargo-test.log"'
+  openclaw-bugs:
+    name: openclaw-bugs / 330be49be8de
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+    - name: Checkout exact public candidate
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        repository: teo-nex/openclaw
+        ref: 330be49be8dedc553870ec8efcf2dd13aed052bf
+        persist-credentials: false
+    - name: Confirm tested commit
+      run: test "$(git rev-parse HEAD)" = 330be49be8dedc553870ec8efcf2dd13aed052bf
+    - name: Node 24
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: '24'
+    - name: Install locked test dependencies and run focused suite
+      working-directory: .
+      shell: bash
+      run: 'set -euo pipefail
+
+        npm install --prefix "$RUNNER_TEMP/ci-tools" pnpm@12.15.0
+
+        export PATH="$RUNNER_TEMP/ci-tools/node_modules/.bin:$PATH"
+
+        pnpm install --frozen-lockfile --ignore-scripts
+
+        pnpm exec vitest run packages/markdown-core/src/tables.test.ts --reporter=verbose --passWithNoTests=false'
+  photocraft-bugs:
+    name: photocraft-bugs / 7f9949757f11
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+    - name: Checkout exact public candidate
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        repository: teo-nex/photocraft
+        ref: 7f9949757f11693e8ff6b24ccde49d93928c6013
+        persist-credentials: false
+    - name: Confirm tested commit
+      run: test "$(git rev-parse HEAD)" = 7f9949757f11693e8ff6b24ccde49d93928c6013
+    - name: Linux build dependencies
+      run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev libxcursor-dev
+        libxrandr-dev libxi-dev libfontconfig1-dev libfreetype-dev libgl1-mesa-dev libdbus-1-dev libheif-dev liblcms2-dev libudev-dev
+    - name: Execute named Rust regression
+      env:
+        CARGO_INCREMENTAL: '0'
+        CARGO_PROFILE_TEST_DEBUG: '0'
+        CARGO_PROFILE_DEV_DEBUG: '0'
+      shell: bash
+      run: 'set -euo pipefail
+
+        cargo test --locked --manifest-path crates/compose/Cargo.toml --lib short_linear_handles_round_trip_on_a_large_canvas -- --nocapture | tee "$RUNNER_TEMP/cargo-test.log"
+
+        grep -E ''test .*short_linear_handles_round_trip_on_a_large_canvas .*ok'' "$RUNNER_TEMP/cargo-test.log"'
+  photocraft-addons:
+    name: photocraft-addons / 3c8404312a03
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+    - name: Checkout exact public candidate
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        repository: teo-nex/photocraft
+        ref: 3c8404312a036becfad3eca6a2132eed150c8760
+        persist-credentials: false
+    - name: Confirm tested commit
+      run: test "$(git rev-parse HEAD)" = 3c8404312a036becfad3eca6a2132eed150c8760
+    - name: Linux build dependencies
+      run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev libxcursor-dev
+        libxrandr-dev libxi-dev libfontconfig1-dev libfreetype-dev libgl1-mesa-dev libdbus-1-dev libheif-dev liblcms2-dev libudev-dev
+    - name: Execute named Rust regression
+      env:
+        CARGO_INCREMENTAL: '0'
+        CARGO_PROFILE_TEST_DEBUG: '0'
+        CARGO_PROFILE_DEV_DEBUG: '0'
+      shell: bash
+      run: 'set -euo pipefail
+
+        cargo test --locked --manifest-path crates/compose/Cargo.toml --lib copied_axis_scales_with_the_target_frame_without_copying_the_ramp -- --nocapture | tee "$RUNNER_TEMP/cargo-test.log"
+
+        grep -E ''test .*copied_axis_scales_with_the_target_frame_without_copying_the_ramp .*ok'' "$RUNNER_TEMP/cargo-test.log"'
+  vectorcraft-addons:
+    name: vectorcraft-addons / 1f60d38c494c
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+    - name: Checkout exact public candidate
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        repository: teo-nex/vectorcraft
+        ref: 1f60d38c494ce0a4c8a353cbb253ed7263f6eb6c
+        persist-credentials: false
+    - name: Confirm tested commit
+      run: test "$(git rev-parse HEAD)" = 1f60d38c494ce0a4c8a353cbb253ed7263f6eb6c
+    - name: Linux build dependencies
+      run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev libxcursor-dev
+        libxrandr-dev libxi-dev libfontconfig1-dev libfreetype-dev libgl1-mesa-dev libdbus-1-dev libheif-dev liblcms2-dev libudev-dev
+    - name: Execute named Rust regression
+      env:
+        CARGO_INCREMENTAL: '0'
+        CARGO_PROFILE_TEST_DEBUG: '0'
+        CARGO_PROFILE_DEV_DEBUG: '0'
+      shell: bash
+      run: 'set -euo pipefail
+
+        cargo test --locked --manifest-path crates/engine/Cargo.toml --lib distribute_spacing_between_locked_artboards -- --nocapture | tee "$RUNNER_TEMP/cargo-test.log"
+
+        grep -E ''test .*distribute_spacing_between_locked_artboards .*ok'' "$RUNNER_TEMP/cargo-test.log"'
+  filmcraft-addons:
+    name: filmcraft-addons / 8d914ef7e873
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+    - name: Checkout exact public candidate
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        repository: teo-nex/filmcraft
+        ref: 8d914ef7e873b4971700b6a028296bd80943d157
+        persist-credentials: false
+    - name: Confirm tested commit
+      run: test "$(git rev-parse HEAD)" = 8d914ef7e873b4971700b6a028296bd80943d157
+    - name: Linux build dependencies
+      run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev libxcursor-dev
+        libxrandr-dev libxi-dev libfontconfig1-dev libfreetype-dev libgl1-mesa-dev libdbus-1-dev libheif-dev liblcms2-dev libudev-dev
+    - name: Execute named Rust regression
+      env:
+        CARGO_INCREMENTAL: '0'
+        CARGO_PROFILE_TEST_DEBUG: '0'
+        CARGO_PROFILE_DEV_DEBUG: '0'
+      shell: bash
+      run: 'set -euo pipefail
+
+        cargo test --locked --manifest-path crates/ui-egui/Cargo.toml --tests program_target_compares_in_out_duration_without_following_the_playhead -- --nocapture | tee "$RUNNER_TEMP/cargo-test.log"
+
+        grep -E ''test .*program_target_compares_in_out_duration_without_following_the_playhead .*ok'' "$RUNNER_TEMP/cargo-test.log"'
+  effectcraft-bugs:
+    name: effectcraft-bugs / 612ccfba8840
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+    - name: Checkout exact public candidate
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        repository: teo-nex/effectcraft
+        ref: 612ccfba8840a6200d466f73778cc6bfa5977765
+        persist-credentials: false
+    - name: Confirm tested commit
+      run: test "$(git rev-parse HEAD)" = 612ccfba8840a6200d466f73778cc6bfa5977765
+    - name: Linux build dependencies
+      run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev libxcursor-dev
+        libxrandr-dev libxi-dev libfontconfig1-dev libfreetype-dev libgl1-mesa-dev libdbus-1-dev libheif-dev liblcms2-dev libudev-dev
+    - name: Execute named Rust regression
+      env:
+        CARGO_INCREMENTAL: '0'
+        CARGO_PROFILE_TEST_DEBUG: '0'
+        CARGO_PROFILE_DEV_DEBUG: '0'
+      shell: bash
+      run: 'set -euo pipefail
+
+        cargo test --locked --manifest-path crates/keyframe/Cargo.toml --lib spatial_hold_has_no_speed_before_its_jump -- --nocapture | tee "$RUNNER_TEMP/cargo-test.log"
+
+        grep -E ''test .*spatial_hold_has_no_speed_before_its_jump .*ok'' "$RUNNER_TEMP/cargo-test.log"'
+  hermes-agent-bugs:
+    name: hermes-agent-bugs / 695cdfbdabca
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+    - name: Checkout exact public candidate
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        repository: teo-nex/hermes-agent
+        ref: 695cdfbdabca9343513c405eed32a51ad74681dc
+        persist-credentials: false
+    - name: Confirm tested commit
+      run: test "$(git rev-parse HEAD)" = 695cdfbdabca9343513c405eed32a51ad74681dc
+    - name: Run complete table formatter test module
+      run: 'python3 -m venv "$RUNNER_TEMP/table-env"
+
+        "$RUNNER_TEMP/table-env/bin/pip" install pytest wcwidth
+
+        mkdir -p "$RUNNER_TEMP/table-suite/agent"
+
+        cp agent/markdown_tables.py "$RUNNER_TEMP/table-suite/agent/"
+
+        cp tests/agent/test_markdown_tables.py "$RUNNER_TEMP/table-suite/"
+
+        cd "$RUNNER_TEMP/table-suite"
+
+        touch agent/__init__.py
+
+        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 "$RUNNER_TEMP/table-env/bin/python" -m pytest -v --noconftest test_markdown_tables.py'
+  lightcraft-addons:
+    name: lightcraft-addons / 51e346bcd0be
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+    - name: Checkout exact public candidate
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        repository: teo-nex/lightcraft
+        ref: 51e346bcd0be9645546a497a048a99cc32db895b
+        persist-credentials: false
+    - name: Confirm tested commit
+      run: test "$(git rev-parse HEAD)" = 51e346bcd0be9645546a497a048a99cc32db895b
+    - name: Linux build dependencies
+      run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev libxcursor-dev
+        libxrandr-dev libxi-dev libfontconfig1-dev libfreetype-dev libgl1-mesa-dev libdbus-1-dev libheif-dev liblcms2-dev libudev-dev
+    - name: Execute named Rust regression
+      env:
+        CARGO_INCREMENTAL: '0'
+        CARGO_PROFILE_TEST_DEBUG: '0'
+        CARGO_PROFILE_DEV_DEBUG: '0'
+      shell: bash
+      run: 'set -euo pipefail
+
+        cargo test --locked --manifest-path crates/develop/Cargo.toml --lib selected_light_fields_roundtrip_without_replacing_other_settings -- --nocapture | tee "$RUNNER_TEMP/cargo-test.log"
+
+        grep -E ''test .*selected_light_fields_roundtrip_without_replacing_other_settings .*ok'' "$RUNNER_TEMP/cargo-test.log"'
+  filmcraft-bugs:
+    name: filmcraft-bugs / 4c2b1a32f993
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+    - name: Checkout exact public candidate
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        repository: teo-nex/filmcraft
+        ref: 4c2b1a32f993ba409a02ef57d5e2965e1f8f868f
+        persist-credentials: false
+    - name: Confirm tested commit
+      run: test "$(git rev-parse HEAD)" = 4c2b1a32f993ba409a02ef57d5e2965e1f8f868f
+    - name: Linux build dependencies
+      run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev libxcursor-dev
+        libxrandr-dev libxi-dev libfontconfig1-dev libfreetype-dev libgl1-mesa-dev libdbus-1-dev libheif-dev liblcms2-dev libudev-dev
+    - name: Execute named Rust regression
+      env:
+        CARGO_INCREMENTAL: '0'
+        CARGO_PROFILE_TEST_DEBUG: '0'
+        CARGO_PROFILE_DEV_DEBUG: '0'
+      shell: bash
+      run: 'set -euo pipefail
+
+        cargo test --locked --manifest-path crates/ui-egui/Cargo.toml --tests active_timecode_stays_with_the_focused_source_when_it_is_empty -- --nocapture | tee "$RUNNER_TEMP/cargo-test.log"
+
+        grep -E ''test .*active_timecode_stays_with_the_focused_source_when_it_is_empty .*ok'' "$RUNNER_TEMP/cargo-test.log"'
+  openclaw-addons:
+    name: openclaw-addons / 47c0384a81bd
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+    - name: Checkout exact public candidate
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        repository: teo-nex/openclaw
+        ref: 47c0384a81bd210f0c32dd39bb43bb198df56924
+        persist-credentials: false
+    - name: Confirm tested commit
+      run: test "$(git rev-parse HEAD)" = 47c0384a81bd210f0c32dd39bb43bb198df56924
+    - name: Node 24
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: '24'
+    - name: Install locked test dependencies and run focused suite
+      working-directory: .
+      shell: bash
+      run: 'set -euo pipefail
+
+        npm install --prefix "$RUNNER_TEMP/ci-tools" pnpm@12.15.0
+
+        export PATH="$RUNNER_TEMP/ci-tools/node_modules/.bin:$PATH"
+
+        pnpm install --frozen-lockfile --ignore-scripts
+
+        pnpm exec vitest run extensions/discord/src/markdown.test.ts --reporter=verbose --passWithNoTests=false'
+  hermes-agent-addons:
+    name: hermes-agent-addons / e306371b1642
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+    - name: Checkout exact public candidate
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        repository: teo-nex/hermes-agent
+        ref: e306371b1642fb2fb88e66241dd32d7fbf1c08d6
+        persist-credentials: false
+    - name: Confirm tested commit
+      run: test "$(git rev-parse HEAD)" = e306371b1642fb2fb88e66241dd32d7fbf1c08d6
+    - name: Run complete table formatter test module
+      run: 'python3 -m venv "$RUNNER_TEMP/table-env"
+
+        "$RUNNER_TEMP/table-env/bin/pip" install pytest wcwidth
+
+        mkdir -p "$RUNNER_TEMP/table-suite/agent"
+
+        cp agent/markdown_tables.py "$RUNNER_TEMP/table-suite/agent/"
+
+        cp tests/agent/test_markdown_tables.py "$RUNNER_TEMP/table-suite/"
+
+        cd "$RUNNER_TEMP/table-suite"
+
+        touch agent/__init__.py
+
+        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 "$RUNNER_TEMP/table-env/bin/python" -m pytest -v --noconftest test_markdown_tables.py'
