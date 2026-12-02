@@ -157,25 +157,44 @@ def looks_like_table_row(row: str) -> bool:
     return bool(stripped) and (stripped.startswith("|") or stripped.count("|") >= 2)
 
 
-def _render_block(rows: list[list[str]], available_width: int | None = None) -> list[str]:
-    """Render ``rows`` (header + body, divider implied) at uniform widths.
-
-    When the horizontal table would exceed ``available_width`` fall back to a
-    vertical key-value rendering: terminal soft-wrap mid-cell destroys alignment
-    visually even when the bytes are perfectly padded.
-    """
+def _render_block(
+    rows: list[list[str]], available_width: int | None = None, *, wrap_cells: bool = False
+) -> list[str]:
+    """Render a padded table, wrapping cells or using cards when needed."""
     ncols = max(len(r) for r in rows)
     rows = [r + [""] * (ncols - len(r)) for r in rows]
     widths = [max(_MIN_COL_WIDTH, *(_disp_width(r[c]) for r in rows)) for c in range(ncols)]
     # `| ` + cell + ` ` per column, plus the closing `|`.
-    if available_width is not None and sum(widths) + 3 * ncols + 1 > max(available_width, 20):
-        return _render_vertical(rows, ncols, available_width)
+    border_width = 3 * ncols + 1
+    if available_width is not None:
+        limit = available_width if wrap_cells else max(available_width, 20)
+        if sum(widths) + border_width > limit:
+            budget = limit - border_width
+            if not wrap_cells or budget < ncols * _MIN_COL_WIDTH:
+                return _render_vertical(rows, ncols, available_width)
+            # Keep short columns at their natural width and let wider ones
+            # share the remaining space.
+            for remaining, col in zip(range(ncols, 0, -1), sorted(range(ncols), key=widths.__getitem__)):
+                widths[col] = min(widths[col], budget // remaining)
+                budget -= widths[col]
 
     def _row(cells: list[str]) -> str:
         return "| " + " | ".join(c + " " * max(0, widths[k] - _disp_width(c)) for k, c in enumerate(cells)) + " |"
 
-    out = [_row(rows[0]), "|" + "|".join("-" * (w + 2) for w in widths) + "|"]
-    out.extend(_row(r) for r in rows[1:])
+    def _row_lines(cells: list[str]) -> list[str]:
+        parts = [
+            _wrap_to_width(cell, width) if _disp_width(cell) > width else [cell]
+            for cell, width in zip(cells, widths)
+        ]
+        return [
+            _row([lines[i] if i < len(lines) else "" for lines in parts])
+            for i in range(max(map(len, parts)))
+        ]
+
+    out = _row_lines(rows[0])
+    out.append("|" + "|".join("-" * (w + 2) for w in widths) + "|")
+    for row in rows[1:]:
+        out.extend(_row_lines(row))
     return out
 
 
@@ -261,12 +280,15 @@ def _render_vertical(rows: list[list[str]], ncols: int, available_width: int) ->
     return out
 
 
-def realign_markdown_tables(text: str, available_width: int | None = None) -> str:
+def realign_markdown_tables(
+    text: str, available_width: int | None = None, *, wrap_cells: bool = False
+) -> str:
     """Rewrite every ``| ... |`` + divider block with wcwidth-aware padding.
 
-    Non-table lines are returned verbatim, so this is safe on arbitrary prose.
-    With ``available_width`` (terminal cells), tables wider than that render as
-    vertical key-value pairs instead of soft-wrapping mid-cell.
+    Non-table lines are returned verbatim. With ``available_width`` (terminal
+    cells), wide tables render as vertical key-value pairs by default. Set
+    ``wrap_cells`` to keep columns aligned across continuation lines when there
+    is room for the borders and minimum column widths.
     """
     if "|" not in text:
         return text
@@ -285,7 +307,7 @@ def realign_markdown_tables(text: str, available_width: int | None = None) -> st
                     body.append(split_table_row(lines[j]))
                 j += 1
             if any(header) or body:
-                out.extend(_render_block([header] + body, available_width))
+                out.extend(_render_block([header] + body, available_width, wrap_cells=wrap_cells))
                 i = j
                 continue
         out.append(line)

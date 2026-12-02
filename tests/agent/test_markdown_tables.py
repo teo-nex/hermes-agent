@@ -169,6 +169,33 @@ def test_vertical_fallback_wraps_long_cell_text_with_indent():
 
 
 
+def test_wrap_cells_preserves_aligned_comparison_at_60_cells():
+    note = "The lower price includes delivery, but the warranty starts only when the item arrives."
+    src = (
+        "| Plan | Price | Note |\n"
+        "|------|-------|------|\n"
+        f"| 基本方案 | $5 | {note} |\n"
+        "| 高级方案 | $9 | In stock |\n"
+    )
+
+    lines = realign_markdown_tables(src, available_width=60, wrap_cells=True).splitlines()
+    offsets = _column_offsets(lines[0])
+    assert len(offsets) == 4
+    assert all(_column_offsets(line) == offsets for line in lines)
+    assert all(0 <= wcswidth(line) <= 60 for line in lines)
+
+    first_plan = [split_table_row(line) for line in lines[2:-1]]
+    assert len(first_plan) >= 2
+    assert first_plan[0][:2] == ["基本方案", "$5"]
+    assert all(row[:2] == ["", ""] for row in first_plan[1:])
+    assert " ".join(row[2] for row in first_plan) == note
+    assert split_table_row(lines[-1]) == ["高级方案", "$9", "In stock"]
+
+    cards = realign_markdown_tables(src, available_width=60)
+    assert cards.startswith("Plan: 基本方案\nPrice: $5\nNote: ")
+    assert "\nPlan: 高级方案\nPrice: $9\nNote: In stock\n" in cards
+
+
 def test_multiple_tables_in_one_text():
     src = dedent(
         """\
