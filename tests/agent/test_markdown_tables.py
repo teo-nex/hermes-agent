@@ -144,6 +144,24 @@ def test_horizontal_kept_when_table_fits():
     assert all(o == offsets[0] for o in offsets)
 
 
+def test_bullet_with_pipe_after_table_stays_separate():
+    item = "- Формат записи: ключ | значение"
+    src = (
+        "| Name | Value |\n"
+        "| --- | --- |\n"
+        "| Alice | a fairly long value here |\n"
+        f"{item}\n"
+    )
+
+    horizontal = realign_markdown_tables(src, available_width=100).splitlines()
+    assert horizontal[-1] == item
+    assert len(horizontal) == 4
+    assert all(line.startswith("|") for line in horizontal[:-1])
+
+    vertical = realign_markdown_tables(src, available_width=32).splitlines()
+    assert vertical == ["Name: Alice", "Value: a fairly long value here", item]
+
+
 def test_vertical_fallback_wraps_long_cell_text_with_indent():
     src = dedent(
         """\

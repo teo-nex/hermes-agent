@@ -21,6 +21,7 @@ __all__ = ["is_table_divider", "looks_like_table_row", "realign_markdown_tables"
 
 
 _DIVIDER_CELL_RE = re.compile(r"^\s*:?-{3,}:?\s*$")
+_BULLET_ITEM_RE = re.compile(r"^[ \t]*[-+*][ \t]+")
 _MIN_COL_WIDTH = 3  # matches the divider's minimum dash run.
 
 
@@ -280,7 +281,7 @@ def realign_markdown_tables(text: str, available_width: int | None = None) -> st
             header = split_table_row(line)
             body: list[list[str]] = []
             j = i + 2
-            while j < n and "|" in lines[j] and lines[j].strip():
+            while j < n and "|" in lines[j] and not _BULLET_ITEM_RE.match(lines[j]):
                 if not is_table_divider(lines[j]):
                     body.append(split_table_row(lines[j]))
                 j += 1
