@@ -111,6 +111,22 @@ def test_shift_replacement_in_middle():
 # shift_diagnostic_range
 # ----------------------------------------------------------------------
 
+def test_eof_diagnostic_follows_the_final_empty_line():
+    for sep in ("\n", "\r\n"):
+        for before, after, old_line, new_line in (
+            ("note" + sep, "prefix" + sep + "note" + sep, 1, 2),
+            ("prefix" + sep + "note" + sep, "note" + sep, 2, 1),
+            ("note" + sep, "note", 1, 0),
+        ):
+            diag = _diag(line=old_line)
+            diag["range"]["end"]["character"] = 0
+            shifted, = shift_baseline([diag], build_line_shift(before, after))
+            assert shifted["range"] == {
+                "start": {"line": new_line, "character": 0},
+                "end": {"line": new_line, "character": 0},
+            }
+
+
 def test_shift_diag_remaps_start_and_end():
     pre = "a\nb\nc\nd\n"
     post = "X\na\nb\nc\nd\n"  # one line inserted at top

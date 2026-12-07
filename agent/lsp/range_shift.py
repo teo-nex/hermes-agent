@@ -23,7 +23,9 @@ def build_line_shift(pre_text: str, post_text: str) -> _Shift:
     """
     pre_lines = pre_text.splitlines() if pre_text else []
     post_lines = post_text.splitlines() if post_text else []
-    if pre_lines == post_lines:
+    # splitlines() omits the empty line after a final line break.
+    post_terminated = post_text.endswith(("\n", "\r"))
+    if pre_lines == post_lines and pre_text.endswith(("\n", "\r")) == post_terminated:
         return lambda line: line
     # Opcodes are (tag, i1, i2, j1, j2): i-range in pre, j-range in post.
     opcodes = difflib.SequenceMatcher(a=pre_lines, b=post_lines, autojunk=False).get_opcodes()
@@ -36,8 +38,10 @@ def build_line_shift(pre_text: str, post_text: str) -> _Shift:
                 return line - i1 + j1 if tag == "equal" else None
             if line < i1:
                 break
-        # Past the last pre line: anchor at end of post.
-        return max(0, len(post_lines) - 1) if post_lines else None
+        # A newline-terminated document has a valid empty LSP line at EOF.
+        if not post_lines:
+            return None
+        return len(post_lines) if post_terminated else len(post_lines) - 1
 
     return shift
 
