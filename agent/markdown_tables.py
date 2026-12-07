@@ -168,7 +168,12 @@ def _render_block(rows: list[list[str]], available_width: int | None = None) -> 
     rows = [r + [""] * (ncols - len(r)) for r in rows]
     widths = [max(_MIN_COL_WIDTH, *(_disp_width(r[c]) for r in rows)) for c in range(ncols)]
     # `| ` + cell + ` ` per column, plus the closing `|`.
-    if available_width is not None and sum(widths) + 3 * ncols + 1 > max(available_width, 20):
+    # Vertical rendering needs a body row to display the headers as labels.
+    if (
+        len(rows) > 1
+        and available_width is not None
+        and sum(widths) + 3 * ncols + 1 > max(available_width, 20)
+    ):
         return _render_vertical(rows, ncols, available_width)
 
     def _row(cells: list[str]) -> str:

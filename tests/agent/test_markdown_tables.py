@@ -204,3 +204,10 @@ def test_multiple_tables_in_one_text():
         assert all(o == offsets[0] for o in offsets), (
             "block did not align:\n" + "\n".join(block)
         )
+
+def test_realign_preserves_wide_header_only_table():
+    src = "| Description | Quantity |\n|-------------|----------|"
+
+    out = realign_markdown_tables(src, available_width=20)
+
+    assert out == src, f"Expected the header and divider to remain, got {out!r}"
