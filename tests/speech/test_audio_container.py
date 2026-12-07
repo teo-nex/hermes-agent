@@ -19,6 +19,7 @@ from speech.audio_container import CONTAINER_TO_EXT, sniff_audio_ext, sniff_cont
 OGG = b"OggS\x00\x02" + b"\x00" * 64
 FLAC = b"fLaC" + b"\x00" * 64
 WAV = b"RIFF\x24\x08\x00\x00WAVEfmt " + b"\x00" * 64
+RF64 = b"RF64" + b"\xff" * 4 + b"WAVEds64" + b"\x00" * 64
 WEBP = b"RIFF\x24\x08\x00\x00WEBPVP8 " + b"\x00" * 64
 MP3_ID3 = b"ID3\x04\x00\x00\x00\x00\x00\x00" + b"\x00" * 64
 MP3_FRAME = b"\xff\xfb\x90\x00" + b"\x00" * 64
@@ -37,6 +38,9 @@ class TestSniffContainer:
             (OGG, "ogg"),
             (FLAC, "flac"),
             (WAV, "wav"),
+            (RF64, "wav"),
+            (b"RF64" + b"\xff" * 4 + b"WEBP", None),
+            (b"RF64", None),
             (MP3_ID3, "mp3"),
             (MP3_FRAME, "mp3"),
             (AAC_ADTS, "aac"),
@@ -85,6 +89,7 @@ class TestInboundCacheUsesSniffer:
         "data,claimed,expected_suffix",
         [
             (MP3_ID3, ".ogg", ".mp3"),   # MP3 bytes delivered as "voice.ogg"
+            (RF64, ".ogg", ".wav"),
             (WAV, ".ogg", ".wav"),        # RIFF/WAVE in an .ogg wrapper claim
             (M4A, ".ogg", ".m4a"),        # iOS voice note claimed as ogg
             (OGG, ".mp3", ".ogg"),        # real opus claimed as mp3

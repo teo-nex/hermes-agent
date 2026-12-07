@@ -34,7 +34,7 @@ def sniff_container(data: bytes) -> Optional[str]:
     for prefix, container in _PREFIX_CONTAINERS:
         if data.startswith(prefix):
             return container
-    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WAVE":
+    if len(data) >= 12 and data[:4] in (b"RIFF", b"RF64") and data[8:12] == b"WAVE":
         return "wav"
     if len(data) >= 2 and data[0] == 0xFF and (data[1] & 0xE0) == 0xE0:
         # ``0xFF 0xFx`` sync word is shared by MP3 and ADTS AAC; bits 3-1 of
