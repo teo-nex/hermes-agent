@@ -160,6 +160,14 @@ def test_horizontal_kept_when_table_fits():
     assert all(o == offsets[0] for o in offsets)
 
 
+def test_vertical_wrap_keeps_the_last_grapheme_on_the_line():
+    # The "Value: " prefix leaves 13 display cells.
+    for prefix, glyph in [("a" * 12, "e\u0301"), ("a" * 11, "👩\u200d💻")]:
+        table = f"| Key | Value |\n|-----|-------|\n| x | {prefix}{glyph}zz |\n"
+        lines = realign_markdown_tables(table, available_width=20).splitlines()
+        assert lines == ["Key: x", f"Value: {prefix}{glyph}", "  zz"]
+
+
 def test_vertical_fallback_wraps_long_cell_text_with_indent():
     src = dedent(
         """\

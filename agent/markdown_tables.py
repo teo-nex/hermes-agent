@@ -15,7 +15,7 @@ from bisect import bisect_left
 import re
 from typing import List
 
-from wcwidth import wcswidth
+from wcwidth import iter_graphemes, wcswidth
 
 __all__ = ["is_table_divider", "looks_like_table_row", "realign_markdown_tables", "split_table_row"]
 
@@ -220,8 +220,8 @@ def _hard_break(word: str, w: int) -> list[str]:
     """Split a single over-wide word into display-width-``w`` chunks."""
     out: list[str] = []
     buf, bw = "", 0
-    for ch in word:
-        cw = _disp_width(ch) or 1
+    for ch in iter_graphemes(word):
+        cw = _disp_width(ch)
         if bw + cw > w and buf:
             out.append(buf)
             buf, bw = ch, cw
