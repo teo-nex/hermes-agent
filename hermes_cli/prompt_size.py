@@ -142,7 +142,8 @@ def _compute_toolsets_breakdown(tools: list[Any]) -> list[dict[str, Any]]:
         toolset = tool_to_toolset.get(_tool_name(tool)) or "(unknown)"
         group = groups.setdefault(toolset, {"toolset": toolset, "tool_count": 0, "json_bytes": 0})
         group["tool_count"] += 1
-        group["json_bytes"] += _bytes(json.dumps(tool, ensure_ascii=False))
+        # A nonempty JSON list uses two bytes per tool for the brackets and ", " separators.
+        group["json_bytes"] += _bytes(json.dumps([tool], ensure_ascii=False))
     return sorted(groups.values(), key=lambda g: (-g["json_bytes"], g["toolset"]))
 
 

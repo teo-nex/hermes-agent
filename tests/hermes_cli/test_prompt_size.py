@@ -43,6 +43,14 @@ def isolated_home(tmp_path, monkeypatch):
     return hermes_home
 
 
+def test_toolset_bytes_add_up_to_the_serialized_tool_list(isolated_home):
+    data = compute_prompt_breakdown("cli")
+    groups = data["toolsets_breakdown"]
+    assert data["tools"]["count"] > 0
+    assert sum(group["tool_count"] for group in groups) == data["tools"]["count"]
+    assert sum(group["json_bytes"] for group in groups) == data["tools"]["json_bytes"]
+
+
 def test_skills_breakdown_shape_sorted_and_attributed(isolated_home):
     """Per-skill breakdown reports index-line + on-disk SKILL.md bytes.
 
