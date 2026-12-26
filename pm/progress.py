@@ -82,7 +82,8 @@ class LiveTail:
     def write(self, text: str) -> int:
         # npm and uv redraw with bare CRs; each redraw is a line of progress.
         lines = (self._partial + text).replace("\r\n", "\n").replace("\r", "\n").split("\n")
-        self._partial = lines.pop()[-MAX_LINE:]
+        partial = lines.pop()
+        self._partial = _ANSI.sub("", partial)[-MAX_LINE:] if len(partial) > MAX_LINE else partial
         for line in lines:
             self._line(line)
         return len(text)
@@ -122,7 +123,7 @@ class LiveTail:
         self._emit("".join(f"{self.indent}    {line}\n" for line in self.tail))
 
     def _line(self, line: str) -> None:
-        line = _ANSI.sub("", line[-MAX_LINE:]).rstrip()
+        line = _ANSI.sub("", line)[-MAX_LINE:].rstrip()
         if not line.strip():
             return
         self.tail.append(line)

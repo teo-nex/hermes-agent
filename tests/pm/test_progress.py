@@ -6,7 +6,7 @@ import sys
 
 import pytest
 
-from pm.progress import run_contained, verbose_output
+from pm.progress import MAX_LINE, LiveTail, run_contained, verbose_output
 
 
 def test_ci_streams_and_an_explicit_choice_overrides_it():
@@ -31,3 +31,14 @@ def test_contained_run_shows_output_only_when_the_child_fails(monkeypatch, fails
     assert "→ Installing things" in text
     assert ("the real error" in text) is fails
     assert "noise 0" not in text, "the failure tail stays bounded"
+
+
+@pytest.mark.parametrize("ending", ["\n", ""])
+def test_failure_tail_strips_color_before_truncating(ending):
+    stream = io.StringIO()
+    tail = LiveTail(None, stream)
+    suffix = "ERROR" + "x" * (MAX_LINE - 9)
+    tail.write("prefix" + "\x1b[3")
+    tail.write("1m" + suffix + ending)
+    tail.close(False)
+    assert stream.getvalue().splitlines()[-1] == "    efix" + suffix
