@@ -12,7 +12,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 
-from hermes_cli.sessions_cmd_browse import _session_browse_picker
+from hermes_cli.sessions_cmd_browse import _format_row, _session_browse_picker
 
 
 # ─── Sample session data ──────────────────────────────────────────────────────
@@ -178,6 +178,11 @@ class TestCursesBrowse:
 class TestEdgeCases:
     """Edge case handling for the session browser."""
 
+
+    @pytest.mark.parametrize("value", [0, "0", "0.0", None])
+    def test_unset_last_active_shows_a_question_mark(self, value):
+        row = _format_row({"id": "example", "last_active": value}, 100)
+        assert "?" in row.split()
 
     def test_relative_time_formatting(self, capsys):
         """Verify various time deltas format correctly."""

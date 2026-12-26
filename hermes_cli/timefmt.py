@@ -42,7 +42,8 @@ def coerce_epoch(value: Any, *, session_id: Optional[str] = None, field: str = "
 
 def relative_time(ts, *, session_id: Optional[str] = None) -> str:
     """Format a timestamp as relative time (e.g., '2h ago', 'yesterday'); ``?`` when unset or corrupt."""
-    if not ts or (ts := coerce_epoch(ts, session_id=session_id, field="last_active")) is None:
+    ts = coerce_epoch(ts, session_id=session_id, field="last_active")
+    if not ts:
         return "?"
     delta = _time.time() - ts
     if delta < 60:
