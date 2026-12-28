@@ -644,7 +644,7 @@ def _render_table_block(table_block: list[str]) -> str:
     from agent.markdown_tables import split_cell_lines
     headers = ([" ".join(split_cell_lines(cell)) for cell in split_markdown_table_row(table_block[0])]
                if len(table_block) >= 3 else [])
-    if len(headers) < 2:
+    if len(headers) < 2 or len(headers) != len(split_markdown_table_row(table_block[1])):
         return "\n".join(table_block)
     has_row_label_col = len(split_markdown_table_row(table_block[2])) == len(headers) + 1
     rendered_groups: list[str] = []
