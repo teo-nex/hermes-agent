@@ -159,6 +159,11 @@ def test_horizontal_kept_when_table_fits():
     offsets = [_column_offsets(r) for r in body_rows]
     assert all(o == offsets[0] for o in offsets)
 
+    # A missing-data row made entirely of placeholders is still a row.
+    src = "| Name | Age |\n|------|-----|\n| --- | --- |\n| Bob | 25 |"
+    rendered = realign_markdown_tables(src).splitlines()
+    assert [split_table_row(row) for row in rendered[2:]] == [["---", "---"], ["Bob", "25"]]
+
 
 def test_vertical_fallback_wraps_long_cell_text_with_indent():
     src = dedent(

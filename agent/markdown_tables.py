@@ -385,8 +385,8 @@ def realign_markdown_tables(text: str, available_width: int | None = None, *, li
             body: list[list[str]] = []
             j = i + 2
             while j < n and "|" in lines[j] and lines[j].strip():
-                if not is_table_divider(lines[j]):
-                    body.append(split_table_row(lines[j]))
+                # Only the row immediately after the header is a divider.
+                body.append(split_table_row(lines[j]))
                 j += 1
             if any(header) or body:
                 out.extend(_render_block([header] + body, available_width))
