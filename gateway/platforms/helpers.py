@@ -145,7 +145,10 @@ def display_width(text: str) -> int:
     """Terminal-style display columns: East-Asian wide/full-width characters count as two.
     Chat clients clip button labels by rendered width, not by codepoints, so a 25-character
     Korean label is as wide as 50 Latin ones."""
-    return sum(2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1 for ch in text)
+    return sum(
+        2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1
+        for ch in text if not unicodedata.combining(ch)
+    )
 
 
 def numbered_clarify_choices(choices, *, max_label_cols: int, escape=None,
@@ -160,7 +163,8 @@ def numbered_clarify_choices(choices, *, max_label_cols: int, escape=None,
     falls in that cut middle keeps a window around it too, so options sharing both a long
     opening and a long ending still read differently."""
     texts = [str(c).strip() for c in choices]
-    if all(display_width(t) <= max_label_cols for t in texts):
+    # Slack and relay also truncate labels at 75 code points, even when accents take no cells.
+    if all(len(t) <= 75 and display_width(t) <= max_label_cols for t in texts):
         return None
     esc = escape or (lambda s: s)
 
