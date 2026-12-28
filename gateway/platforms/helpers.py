@@ -1043,8 +1043,6 @@ def merge_streaming_fences(chunks: list[str]) -> list[str]:
 def balance_fences_across_chunks(chunks: list[str]) -> list[str]:
     """Close orphaned ``` fences at each chunk boundary and reopen (with the
     original language tag) on the next, so every chunk is fence-balanced alone."""
-    if len(chunks) <= 1:
-        return chunks
     out: list[str] = []
     carry: Optional[str] = None
     for chunk in chunks:
@@ -1165,7 +1163,13 @@ def split_text_fence_aware(text, limit, len_fn=None, *, prefer_paragraphs=True,
         chunks = _chunk_markdown_paragraphs(text, limit, len_fn)
     else:
         chunks = _chunk_newline_preferred(text, limit, len_fn or len)
-    return balance_fences_across_chunks(chunks) if balance_fences else chunks
+    if not balance_fences:
+        return chunks
+    balanced = balance_fences_across_chunks(chunks)
+    # The single-chunk fast path reserved no space for a closing fence.
+    if len(chunks) == 1 and (len_fn or len)(balanced[0]) > limit:
+        return chunks
+    return balanced
 
 
 def _chunk_markdown_paragraphs(text, max_chars, len_fn=None):
