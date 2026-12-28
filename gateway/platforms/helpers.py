@@ -374,7 +374,8 @@ _STRIP_RULES = tuple((re.compile(rule.pattern, re.DOTALL), repl) for rule, repl 
     (re.compile(r"```[a-zA-Z0-9_+-]*\n?"), ""),
     (re.compile(r"^#{1,6}\s+", re.MULTILINE), ""),
 )
-_MD_LINK_RE = re.compile(r"\[([^\]]+)\]\(([^\)]+)\)")
+# A parenthesized part of a destination (e.g. a Wikipedia title) belongs to the URL.
+_MD_LINK_RE = re.compile(r"\[([^\]]+)\]\(((?:[^()\n]|\([^()\n]*\))+)\)")
 _HTTP_TARGET_RE = re.compile(r"https?://", re.IGNORECASE)
 _NEWLINE_SQUEEZE_RE = re.compile(r"\n{3,}")
 # A fenced block (``` or ~~~, closed by a fence at least as long that ends its line; unclosed runs to
