@@ -156,8 +156,22 @@ def test_horizontal_kept_when_table_fits():
     # Pipe-bordered rendering survives.
     body_rows = [ln for ln in out.split("\n") if ln.strip().startswith("|")]
     assert len(body_rows) == 4
+
+    # Short dividers and a single bordered column still establish a table.
+    for src, cols in (("| A | B |\n| :- | -: |\n| 1 | 22 |", 2), ("| A |\n| --- |\n| Alice |", 1)):
+        rows = realign_markdown_tables(src).splitlines()
+        assert len(rows) == 3 and len({len(row) for row in rows}) == 1
+        assert len(split_table_row(rows[1])) == cols
+    assert not is_table_divider("---")
+    prose = "this | that\n| --- |"
+    assert realign_markdown_tables(prose) == prose
     offsets = [_column_offsets(r) for r in body_rows]
     assert all(o == offsets[0] for o in offsets)
+
+    # A missing-data row made entirely of placeholders is still a row.
+    src = "| Name | Age |\n|------|-----|\n| --- | --- |\n| Bob | 25 |"
+    rendered = realign_markdown_tables(src).splitlines()
+    assert [split_table_row(row) for row in rendered[2:]] == [["---", "---"], ["Bob", "25"]]
 
 
 def test_vertical_fallback_wraps_long_cell_text_with_indent():

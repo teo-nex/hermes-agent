@@ -21,8 +21,8 @@ __all__ = ["cell_rows", "is_table_divider", "looks_like_table_row", "mark_line_b
            "split_cell_lines", "split_table_row", "unmark_cell_breaks"]
 
 
-_DIVIDER_CELL_RE = re.compile(r"^\s*:?-{3,}:?\s*$")
-_MIN_COL_WIDTH = 3  # matches the divider's minimum dash run.
+_DIVIDER_CELL_RE = re.compile(r"^\s*:?-+:?\s*$")
+_MIN_COL_WIDTH = 3  # minimum rendered width even for compact dividers.
 _SPACED_PIPE_RE = re.compile(r"(?<=\s)\|(?=\s)")
 # A code span (kept as written) or an HTML line break, the only one a GFM cell can hold.
 _CODE_OR_BR_RE = re.compile(r"(?<!`)(`+)(?!`).+?(?<!`)\1(?!`)|<br\s*/?>", re.IGNORECASE)
@@ -188,7 +188,9 @@ def split_table_row(row: str) -> list[str]:
 def is_table_divider(row: str) -> bool:
     """True when ``row`` is a markdown table separator line."""
     cells = split_table_row(row)
-    return len(cells) > 1 and all(_DIVIDER_CELL_RE.match(c) for c in cells)
+    if len(cells) == 1 and not (row.strip().startswith("|") and row.strip().endswith("|")):
+        return False  # A bare horizontal rule is not a table.
+    return all(_DIVIDER_CELL_RE.match(c) for c in cells)
 
 
 def looks_like_table_row(row: str) -> bool:
@@ -382,11 +384,15 @@ def realign_markdown_tables(text: str, available_width: int | None = None, *, li
         # A table starts with a header row whose next line is a divider.
         if "|" in line and i + 1 < n and is_table_divider(lines[i + 1]):
             header = split_table_row(line)
+            if len(header) != len(split_table_row(lines[i + 1])):
+                out.append(line)
+                i += 1
+                continue
             body: list[list[str]] = []
             j = i + 2
             while j < n and "|" in lines[j] and lines[j].strip():
-                if not is_table_divider(lines[j]):
-                    body.append(split_table_row(lines[j]))
+                # Only the row immediately after the header is a divider.
+                body.append(split_table_row(lines[j]))
                 j += 1
             if any(header) or body:
                 out.extend(_render_block([header] + body, available_width))
