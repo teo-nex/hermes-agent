@@ -1058,11 +1058,13 @@ def _table_header_above(lines: list[str], i: int) -> int:
     """Index of the header row of the pipe table containing ``lines[i]``, else -1. Same rules as
     :func:`convert_table_to_bullets`: a header with a ``|`` over a separator row, then rows with a
     ``|`` (outer pipes optional)."""
+    header = -1
     while i >= 1 and is_table_row(lines[i]):
         if TABLE_SEPARATOR_RE.match(lines[i]) and is_table_row(lines[i - 1]):
-            return i - 1
+            # Later rows made of dashes are data in this same contiguous table.
+            header = i - 1
         i -= 1
-    return -1
+    return header
 
 
 def _split_inside_table(head: str, tail: str) -> bool:
@@ -1079,6 +1081,11 @@ def table_row_start(text: str, split_at: int) -> int:
         return split_at
     line_end = text.find('\n', split_at)
     lines = text[:line_end if line_end >= 0 else len(text)].split('\n')
+    # A split in the header itself needs one line of lookahead to see its divider.
+    if line_end >= 0 and is_table_row(lines[-1]):
+        next_end = text.find('\n', line_end + 1)
+        if TABLE_SEPARATOR_RE.match(text[line_end + 1:next_end if next_end >= 0 else len(text)]):
+            return newline
     return newline if _table_header_above(lines, len(lines) - 1) >= 0 else split_at
 
 
