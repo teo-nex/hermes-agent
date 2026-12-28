@@ -180,6 +180,23 @@ def test_vertical_fallback_wraps_long_cell_text_with_indent():
     for line in lines:
         assert wcswidth(line) <= 60
 
+    for width in (12, 20, 24):
+        rows = realign_markdown_tables(
+            "Updated timestamp | ID\n--- | ---\n2026-12-27 | 42\n2026-12-28 | 43", width
+        ).splitlines()
+        assert all(wcswidth(line) <= width for line in rows)
+        assert all(value in "\n".join(rows) for value in ("2026-12-27", "2026-12-28", "42", "43"))
+
+    compact = realign_markdown_tables("A|B\n---|---\n1|2", 12).splitlines()
+    assert all(wcswidth(line) <= 12 for line in compact)
+    assert "1" in "".join(compact) and "2" in "".join(compact)
+
+    # The first cluster that crosses the budget must move intact.
+    word = "x" * 15 + "e\u0301" + "y" * 8
+    lines = realign_markdown_tables(f"ID|B\n---|---\n{word}|data", 20).splitlines()
+    assert any("e\u0301" in line for line in lines)
+    assert all(wcswidth(line) <= 20 for line in lines)
+
 
 
 

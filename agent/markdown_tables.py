@@ -270,7 +270,7 @@ def _render_block(rows: list[list[str]], available_width: int | None = None) -> 
     rows = [[" ".join(c) for c in logical[0]], *(line for r in logical[1:] for line in cell_rows(r))]
     widths = [max(_MIN_COL_WIDTH, *(_disp_width(r[c]) for r in rows)) for c in range(ncols)]
     # `| ` + cell + ` ` per column, plus the closing `|`.
-    if available_width is not None and sum(widths) + 3 * ncols + 1 > max(available_width, 20):
+    if available_width is not None and sum(widths) + 3 * ncols + 1 > available_width and len(rows) > 1:
         return _render_vertical(rows[0], logical[1:], available_width)
 
     def _row(cells: list[str]) -> str:
@@ -286,7 +286,7 @@ def _hard_break(word: str, w: int) -> list[str]:
     out: list[str] = []
     buf, bw = "", 0
     for ch in word:
-        cw = _disp_width(ch) or 1
+        cw = _disp_width(ch)
         if bw + cw > w and buf:
             out.append(buf)
             buf, bw = ch, cw
@@ -341,24 +341,25 @@ def _render_vertical(header: list[str], body: list[list[list[str]]], available_w
     blocks separated by a thin ``─`` rule; every line stays under ``available_width``.
     """
     labels = [h or f"Column {i + 1}" for i, h in enumerate(header)]
-    separator = "─" * (max(20, min(40, available_width - 2)) if available_width else 30)
-    cont_budget = max(10, available_width - 2)  # continuation lines are indented two spaces
+    indent = "  " if available_width >= 4 else ""
+    cont_budget = max(1, available_width - len(indent))
+    separator = "─" * min(40, cont_budget)
     out: list[str] = []
     for ri, row in enumerate(body):
         if ri > 0:
             out.append(separator)
         for ci, label in enumerate(labels):
             value, *more = row[ci]
-            if not value and not more:
-                out.append(f"{label}:")
-                continue
-            wrapped = _wrap_to_width(value, max(10, available_width - _disp_width(label) - 2))
-            out.append(f"{label}: {wrapped[0]}")
-            # Re-flow continuation text at the wider continuation budget.
-            for cl in _wrap_to_width(" ".join(wrapped[1:]), cont_budget) if len(wrapped) > 1 else ():
-                if cl.strip():
-                    out.append(f"  {cl}")
-            out.extend(f"  {cl}" for line in more for cl in _wrap_to_width(line, cont_budget) if cl.strip())
+            room = available_width - _disp_width(label) - 2
+            # Start values below long labels rather than forcing a minimum width beside them.
+            if room < 10 or not value:
+                out.extend(_wrap_to_width(f"{label}:", max(1, available_width)))
+                rest = [value, *more]
+            else:
+                wrapped = _wrap_to_width(value, room)
+                out.append(f"{label}: {wrapped[0]}")
+                rest = [" ".join(wrapped[1:]), *more]
+            out.extend(f"{indent}{cl}" for line in rest for cl in _wrap_to_width(line, cont_budget) if cl.strip())
     return out
 
 
